@@ -1,19 +1,71 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useLoader } from "./loader-context";
+import { PassageMenu, type PassageMenuLink } from "./PassageMenu";
 
-const links = [
-  { label: "About", href: "#about" },
-  { label: "Experience", href: "#experience" },
-  { label: "Projects", href: "#projects" },
-  { label: "Skills", href: "#skills" },
-  { label: "Contact", href: "#contact" },
+const links: PassageMenuLink[] = [
+  { label: "About", href: "#about", kicker: "01 / Perspective", detail: "A little about me." },
+  {
+    label: "Experience",
+    href: "#experience",
+    kicker: "02 / The path so far",
+    detail: "The teams and projects that shaped my work.",
+  },
+  {
+    label: "Projects",
+    href: "#projects",
+    kicker: "03 / Selected work",
+    detail: "Estimation work, delivered with care.",
+  },
+  {
+    label: "Skills",
+    href: "#skills",
+    kicker: "04 / The toolkit",
+    detail: "Methods and tools I bring to each project.",
+  },
+  {
+    label: "Contact",
+    href: "#contact",
+    kicker: "05 / Your next project",
+    detail: "Let's talk about what comes next.",
+  },
 ];
 
 export function Nav() {
   const { ready } = useLoader();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [returnToTop, setReturnToTop] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const finishMenuExit = useCallback(() => {
+    if (pendingHref) {
+      const target = document.getElementById(pendingHref.slice(1));
+      if (!target) throw new Error(`Passage menu destination not found: ${pendingHref}`);
+      window.history.pushState(null, "", pendingHref);
+      target.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
+      setPendingHref(null);
+      return;
+    }
+
+    if (returnToTop) {
+      window.history.replaceState(null, "", "#top");
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+      setReturnToTop(false);
+      menuButtonRef.current?.focus();
+      return;
+    }
+
+    menuButtonRef.current?.focus();
+  }, [pendingHref, returnToTop]);
+
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 60);
@@ -70,33 +122,40 @@ export function Nav() {
             <span className="text-amber transition-transform group-hover:translate-x-0.5">→</span>
           </a>
           <button
-            onClick={() => setOpen(!open)}
+            ref={menuButtonRef}
+            onClick={() => {
+              setPendingHref(null);
+              setReturnToTop(false);
+              setOpen((value) => !value);
+            }}
             className="md:hidden min-h-11 min-w-11 font-cond text-foreground"
             aria-label="Menu"
             aria-expanded={open}
-            aria-controls="mobile-navigation"
+            aria-controls={open ? "passage-navigation" : undefined}
           >
             {open ? "CLOSE" : "MENU"}
           </button>
         </div>
-        {open && (
-          <div
-            id="mobile-navigation"
-            className="md:hidden bg-background border-t border-border px-[5vw] py-8 flex flex-col gap-3"
-          >
-            {links.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center font-display text-3xl text-foreground"
-              >
-                {l.label}
-              </a>
-            ))}
-          </div>
-        )}
       </header>
+      <AnimatePresence onExitComplete={finishMenuExit}>
+        {open && (
+          <PassageMenu
+            key="passage-navigation"
+            links={links}
+            onClose={() => setOpen(false)}
+            onNavigate={(href) => {
+              setPendingHref(href);
+              setReturnToTop(false);
+              setOpen(false);
+            }}
+            onReturnToTop={() => {
+              setPendingHref(null);
+              setReturnToTop(true);
+              setOpen(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }

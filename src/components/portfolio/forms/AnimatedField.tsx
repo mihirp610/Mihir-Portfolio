@@ -61,7 +61,7 @@ export function AnimatedField({
           setFocused(false);
           props.onBlur?.(e);
         }}
-        className="w-full bg-transparent py-3.5 text-foreground text-[1.05rem] font-light tracking-wide focus:outline-none"
+        className="w-full bg-transparent py-3.5 text-foreground text-[1.05rem] font-light tracking-wide"
         style={{ letterSpacing: "0.03em" }}
       />
 
@@ -145,7 +145,7 @@ export function AnimatedTextarea({
           setFocused(false);
           props.onBlur?.(e);
         }}
-        className="w-full bg-transparent py-3.5 text-foreground text-[1.05rem] font-light tracking-wide focus:outline-none resize-none"
+        className="w-full bg-transparent py-3.5 text-foreground text-[1.05rem] font-light tracking-wide resize-none"
         style={{ letterSpacing: "0.03em" }}
       />
 

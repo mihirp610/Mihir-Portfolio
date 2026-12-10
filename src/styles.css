@@ -146,6 +146,360 @@
   transition: background-color 360ms ease;
 }
 
+.passage-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2.5rem) 5vw clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--color-background);
+  color: var(--color-foreground);
+  touch-action: none;
+}
+.passage-menu__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 47%, color-mix(in oklab, var(--color-primary) 16%, transparent), transparent 54%),
+    linear-gradient(rgba(232, 160, 32, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 160, 32, 0.035) 1px, transparent 1px);
+  background-size: auto, 64px 64px, 64px 64px;
+  mask-image: linear-gradient(transparent, black 18%, black 82%, transparent);
+}
+.passage-menu__topline,
+.passage-menu__footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.passage-menu__close {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  color: var(--color-foreground);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.passage-menu__close span {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  font-size: 1.25rem;
+}
+.passage-menu__stage {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  place-items: center;
+}
+.passage-menu__ghost-number {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: min(52vw, 32rem);
+  line-height: 0.8;
+  opacity: 0.055;
+  transform: translate(-50%, -50%);
+  user-select: none;
+}
+.passage-menu__passage {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 70rem);
+  text-align: center;
+}
+.passage-menu__copy {
+  display: grid;
+  justify-items: center;
+}
+.passage-menu__kicker,
+.passage-menu__index {
+  color: var(--color-primary);
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.passage-menu__link {
+  display: flex;
+  min-height: 5rem;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.65rem, 2vw, 1.5rem);
+  margin-top: clamp(1.1rem, 3vh, 2rem);
+  color: var(--color-foreground);
+  text-decoration: none;
+}
+.passage-menu__link h2 {
+  font-size: clamp(4rem, 13vw, 10rem);
+  line-height: 0.86;
+  transition: color 250ms ease;
+}
+.passage-menu__link:hover h2 {
+  color: var(--color-primary);
+}
+.passage-menu__arrow {
+  align-self: flex-start;
+  margin-top: 0.3rem;
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  transition: transform 250ms ease;
+}
+.passage-menu__link:hover .passage-menu__arrow {
+  transform: translate(0.2rem, -0.2rem);
+}
+.passage-menu__detail {
+  margin-top: clamp(1.1rem, 3vh, 2rem);
+  color: var(--muted-foreground);
+  font-size: clamp(0.9rem, 1.25vw, 1.1rem);
+}
+.passage-menu__footer {
+  gap: clamp(1rem, 3vw, 3rem);
+  color: var(--muted-foreground);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.passage-menu__progress {
+  height: 1px;
+  flex: 1;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+}
+.passage-menu__progress div {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: var(--color-primary);
+}
+
+.project-wall-section {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--color-background);
+}
+.project-wall__art,
+.project-wall__shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.project-wall__art {
+  overflow: hidden;
+  perspective: 1400px;
+}
+.project-wall__plane {
+  position: absolute;
+  inset: -28% -18%;
+  display: flex;
+  gap: clamp(6px, 1vw, 16px);
+  transform: rotateX(13deg) rotateY(-12deg) rotateZ(-8deg) scale(1.1);
+  transform-style: preserve-3d;
+}
+.project-wall__column {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: clamp(6px, 1vw, 16px);
+  animation: project-wall-scroll var(--column-duration) linear var(--column-delay) infinite;
+  will-change: transform;
+}
+.project-wall__column[data-direction="reverse"] {
+  animation-name: project-wall-scroll-reverse;
+}
+.project-wall__tile {
+  position: relative;
+  flex: 0 0 auto;
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--color-primary) 24%, transparent);
+  background: var(--color-surface-1);
+  box-shadow: 0 18px 55px rgb(0 0 0 / 28%);
+}
+.project-wall__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.8) brightness(0.84);
+}
+.project-wall__tile figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 0.3rem;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  color: var(--color-foreground);
+  background: linear-gradient(transparent, rgb(0 0 0 / 82%));
+  font-family: var(--font-cond);
+  font-size: clamp(0.5rem, 0.8vw, 0.7rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.project-wall__tile figcaption span {
+  color: var(--color-primary);
+}
+.project-wall__tile figcaption strong {
+  font-size: clamp(0.62rem, 1vw, 0.9rem);
+  font-weight: 600;
+}
+.project-wall__shade {
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--color-background) 58%, transparent), color-mix(in oklab, var(--color-background) 48%, transparent) 48%, color-mix(in oklab, var(--color-background) 24%, transparent)),
+    linear-gradient(0deg, color-mix(in oklab, var(--color-background) 62%, transparent), color-mix(in oklab, var(--color-background) 34%, transparent) 44%, color-mix(in oklab, var(--color-background) 50%, transparent));
+}
+.project-wall__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(7rem, 12vh, 10rem) 5vw clamp(2rem, 5vh, 4rem);
+}
+.project-wall__header {
+  max-width: 56rem;
+}
+.project-wall__header > div {
+  padding-inline: 0;
+}
+.project-wall__projects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.75rem, 2vw, 2rem);
+  margin-top: clamp(2rem, 6vh, 5rem);
+}
+.project-wall__card {
+  min-width: 0;
+  padding: clamp(1rem, 1.8vw, 1.75rem);
+  border: 1px solid color-mix(in oklab, var(--color-primary) 24%, var(--color-border));
+  background: color-mix(in oklab, var(--color-background) 84%, transparent);
+  backdrop-filter: blur(14px);
+}
+.project-wall__card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--color-primary);
+  font-family: var(--font-cond);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.project-wall__card h3 {
+  margin-top: 0.9rem;
+  font-size: clamp(1.2rem, 2vw, 2rem);
+}
+.project-wall__location {
+  margin-top: 0.45rem;
+  color: var(--color-primary);
+  font-family: var(--font-cond);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.project-wall__scope {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 0.75rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.project-wall__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin-top: 1rem;
+  color: color-mix(in oklab, var(--color-foreground) 70%, transparent);
+  font-family: var(--font-cond);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.project-wall__tags li::before {
+  content: "— ";
+  color: var(--color-primary);
+}
+.project-wall__footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2rem;
+  color: var(--color-muted-foreground);
+  font-family: var(--font-cond);
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@keyframes project-wall-scroll {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+@keyframes project-wall-scroll-reverse {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0); }
+}
+
+@media (max-width: 767px) {
+  .project-wall__plane {
+    inset: -18% -42%;
+  }
+  .project-wall__column:nth-child(n + 5) {
+    display: none;
+  }
+  .project-wall__shade {
+    background:
+      linear-gradient(90deg, color-mix(in oklab, var(--color-background) 58%, transparent), color-mix(in oklab, var(--color-background) 40%, transparent)),
+      linear-gradient(0deg, color-mix(in oklab, var(--color-background) 56%, transparent) 2%, color-mix(in oklab, var(--color-background) 32%, transparent) 57%, color-mix(in oklab, var(--color-background) 46%, transparent));
+  }
+  .project-wall__content {
+    padding: 7.5rem 5vw 2rem;
+  }
+  .project-wall__projects {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+    margin-top: 1rem;
+  }
+  .project-wall__card {
+    padding: 0.75rem 1rem;
+    background: color-mix(in oklab, var(--color-background) 78%, transparent);
+  }
+  .project-wall__card h3 {
+    margin-top: 0.45rem;
+    font-size: 1.2rem;
+  }
+  .project-wall__scope {
+    margin-top: 0.4rem;
+    -webkit-line-clamp: 2;
+  }
+  .project-wall__tags {
+    display: none;
+  }
+  .project-wall__footer {
+    margin-top: 1rem;
+    font-size: 0.55rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
@@ -155,6 +509,7 @@
   }
   .marquee-track { animation: none !important; }
   .glass-shimmer { animation: none !important; }
+  .project-wall__column { animation: none !important; }
 }
 
 .noise {

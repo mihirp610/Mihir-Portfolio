@@ -39,7 +39,9 @@ test.describe("frustrated-user flows @smoke", () => {
     }
   });
 
-  test("navigation remains usable after rapid menu interaction @mobile", async ({ page }) => {
+  test("immersive menu advances through destinations and opens the selected section @mobile", async ({
+    page,
+  }) => {
     test.skip(!test.info().project.use.hasTouch, "Mobile-menu flow applies to touch projects.");
     test.skip(
       test.info().project.use.viewport!.width >= 768,
@@ -50,9 +52,56 @@ test.describe("frustrated-user flows @smoke", () => {
     await menu.dblclick();
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await menu.click();
-    await page.getByRole("link", { name: "Contact" }).last().click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    const dialog = page.getByRole("dialog", { name: "Portfolio navigation" });
+    await expect(dialog.getByRole("heading", { name: "About" })).toBeVisible();
+    for (const destination of ["Experience", "Projects", "Skills", "Contact"]) {
+      await page.keyboard.press("ArrowDown");
+      await expect(dialog.getByRole("heading", { name: destination })).toBeVisible();
+    }
+    await dialog.getByRole("link", { name: "Contact" }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(/#contact$/);
     await expect(page.locator("#contact")).toBeInViewport();
+  });
+
+  test("scrolling past the final menu passage returns to the home top @mobile", async ({
+    page,
+  }) => {
+    test.skip(!test.info().project.use.hasTouch, "Mobile-menu flow applies to touch projects.");
+    test.skip(
+      test.info().project.use.viewport!.width >= 768,
+      "The landscape touch project uses the desktop navigation breakpoint.",
+    );
+    await openHome(page);
+    await page.getByRole("button", { name: "Menu" }).click();
+    const dialog = page.getByRole("dialog", { name: "Portfolio navigation" });
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    const swipeUp = async () => {
+      await dialog.evaluate((element) => {
+        const start = new Event("touchstart", { bubbles: true });
+        Object.defineProperty(start, "touches", { value: [{ clientY: 400 }] });
+        element.dispatchEvent(start);
+
+        const end = new Event("touchend", { bubbles: true });
+        Object.defineProperty(end, "changedTouches", { value: [{ clientY: 300 }] });
+        element.dispatchEvent(end);
+      });
+    };
+    const isWebKit = test.info().project.name.startsWith("webkit");
+    if (isWebKit) await swipeUp();
+    else await page.mouse.wheel(0, 120);
+    await expect(dialog.getByRole("heading", { name: "Experience" })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+    for (let index = 0; index < 3; index += 1) {
+      await page.keyboard.press("ArrowDown");
+    }
+    await expect(dialog.getByRole("heading", { name: "Contact" })).toBeVisible();
+    if (isWebKit) await swipeUp();
+    else await page.mouse.wheel(0, 120);
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/#top$/);
+    await expect(page.locator("#top")).toBeInViewport();
   });
 
   test("contact form blocks invalid entries and gives an honest completion state", async ({
@@ -74,19 +123,24 @@ test.describe("frustrated-user flows @smoke", () => {
     await expect(page.getByRole("status")).toContainText("Email client opened");
   });
 
-  test("gallery controls retain a single active item and recover after history navigation", async ({
-    page,
-  }) => {
+  test("projects section shows all work over a decorative tilted image wall", async ({ page }) => {
     await openHome(page);
-    await page.locator("#projects").scrollIntoViewIfNeeded();
+    const section = page.locator("#projects");
+    await section.scrollIntoViewIfNeeded();
     const projects = page.getByRole("region", { name: "projects gallery" });
-    await projects.getByRole("button", { name: "Slide 2" }).click();
-    await expect(projects.getByRole("button", { name: "Slide 2" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-    await page.goBack();
-    await page.goForward();
-    await expect(page.locator("main")).toBeVisible();
+    await expect(
+      projects.getByRole("heading", { name: "Work that speaks for itself." }),
+    ).toBeVisible();
+    const cards = projects.locator("[data-project-card]");
+    await expect(cards).toHaveCount(3);
+    await expect(
+      cards.nth(0).getByRole("heading", { name: "Equinix SY5 Stage 2 Data Centre" }),
+    ).toBeVisible();
+    await expect(
+      cards.nth(1).getByRole("heading", { name: "Structural Steel – Multi-Residential" }),
+    ).toBeVisible();
+    await expect(cards.nth(2).getByRole("heading", { name: "Wee Waa High School" })).toBeVisible();
+    await expect(projects.locator(".project-wall__art")).toHaveAttribute("aria-hidden", "true");
+    await expect(projects.locator(".project-wall__tile img")).not.toHaveCount(0);
   });
 });
