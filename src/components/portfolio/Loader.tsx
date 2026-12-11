@@ -1,19 +1,26 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useLoader } from "./loader-context";
 
 export function Loader() {
   const { ready, setReady } = useLoader();
   const [showMark, setShowMark] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
+    if (reduceMotion) {
+      setShowMark(true);
+      setReady(true);
+      return;
+    }
     const t1 = setTimeout(() => setShowMark(true), 850);
     const t2 = setTimeout(() => setReady(true), 1600);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [setReady]);
+  }, [reduceMotion, setReady]);
 
   return (
     <AnimatePresence>

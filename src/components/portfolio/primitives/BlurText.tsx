@@ -1,5 +1,6 @@
 import { motion, type Variants } from "framer-motion";
 import type { CSSProperties, ReactNode } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 type Token = { text: string; node?: ReactNode; className?: string };
 
@@ -50,6 +51,7 @@ export function BlurText({
   animate = false,
   mode = "word",
 }: BlurTextProps) {
+  const reduceMotion = useReducedMotion();
   const baseTokens: Token[] = tokens ?? (text ?? "").split(" ").map((w) => ({ text: w }));
 
   const parts = mode === "char" ? expandTokens(baseTokens, "char") : baseTokens;
@@ -60,8 +62,15 @@ export function BlurText({
     show: { transition: { staggerChildren: itemStagger, delayChildren: delay } },
   };
   const child: Variants = {
-    hidden: { opacity: 0, y, filter: `blur(${blur}px)` },
-    show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.9, ease: EASE } },
+    hidden: reduceMotion
+      ? { opacity: 1, y: 0, filter: "blur(0px)" }
+      : { opacity: 0, y, filter: `blur(${blur}px)` },
+    show: {
+      opacity: 1,
+      y: 0,
+      filter: "blur(0px)",
+      transition: { duration: reduceMotion ? 0 : 0.9, ease: EASE },
+    },
   };
 
   const Tag = motion[as] as typeof motion.h2;
@@ -71,7 +80,7 @@ export function BlurText({
       className={className}
       style={style}
       variants={container}
-      initial="hidden"
+      initial={reduceMotion ? "show" : "hidden"}
       {...(animate
         ? { animate: "show" }
         : { whileInView: "show", viewport: { once, margin: "-10% 0px -10% 0px" } })}
@@ -84,7 +93,7 @@ export function BlurText({
           style={{
             marginRight:
               mode === "char" && p.text === " " ? "0.35em" : mode === "word" ? "0.25em" : "0.02em",
-            willChange: "filter, transform, opacity",
+            willChange: reduceMotion ? undefined : "filter, transform, opacity",
           }}
         >
           {p.node ?? p.text}

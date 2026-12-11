@@ -93,7 +93,7 @@ export function CircularGalleryEngine<T>({
   };
 
   const spring = reduceMotion
-    ? { duration: 0.35, ease: EASE }
+    ? { duration: 0, ease: EASE }
     : { type: "spring" as const, stiffness: 118, damping: 21, mass: 0.72 };
 
   return (

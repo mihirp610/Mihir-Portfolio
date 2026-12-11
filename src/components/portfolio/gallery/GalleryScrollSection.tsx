@@ -1,5 +1,6 @@
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 type GalleryScrollSectionProps = {
   id?: string;
@@ -28,6 +29,7 @@ export function GalleryScrollSection({
   const ref = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [progress, setProgress] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -55,9 +57,9 @@ export function GalleryScrollSection({
       if (scrollable <= 0) return;
       const fraction = stepCount > 1 ? clamped / (stepCount - 1) : 0;
       const top = el.offsetTop + fraction * scrollable;
-      window.scrollTo({ top, behavior: "smooth" });
+      window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
     },
-    [stepCount],
+    [reduceMotion, stepCount],
   );
 
   const totalVh = stepCount * 100 + exitVh;

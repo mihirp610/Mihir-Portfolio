@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import type { BufferGeometry, Camera, Scene, ShaderMaterial, WebGLRenderer } from "three";
 
 /**
  * designali-in / aliimam shader-lines — full-screen GLSL line field (Three.js).
@@ -52,32 +51,20 @@ void main(void) {
 }
 `;
 
-type SceneState = {
-  renderer: WebGLRenderer;
-  material: ShaderMaterial;
-  geometry: BufferGeometry;
-  scene: Scene;
-  camera: Camera;
-  animationId: number;
-};
-
 export function ShaderLines({ className }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef<SceneState | null>(null);
-  const visibleRef = useRef(true);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     let disposed = false;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cleanup: (() => void) | undefined;
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const init = async () => {
       const THREE = await import("three");
       if (disposed || !containerRef.current) return;
-
-      container.innerHTML = "";
 
       const camera = new THREE.Camera();
       camera.position.z = 1;
@@ -102,65 +89,78 @@ export function ShaderLines({ className }: { className?: string }) {
       container.appendChild(renderer.domElement);
 
       const resize = () => {
-        if (!containerRef.current) return;
         const { width, height } = container.getBoundingClientRect();
         if (width === 0 || height === 0) return;
         renderer.setSize(width, height);
         uniforms.resolution.value.set(renderer.domElement.width, renderer.domElement.height);
+        if (visible && motionPreference.matches) renderer.render(scene, camera);
       };
 
-      resize();
-      window.addEventListener("resize", resize);
+      let visible = false;
+      let animationId: number | null = null;
 
+      const render = () => renderer.render(scene, camera);
+      const stop = () => {
+        if (animationId !== null) cancelAnimationFrame(animationId);
+        animationId = null;
+      };
       const animate = () => {
-        if (disposed) return;
-        if (visibleRef.current && !reduceMotion) {
-          uniforms.time.value += 0.05;
-        }
+        animationId = null;
+        if (disposed || !visible || document.hidden || motionPreference.matches) return;
+        uniforms.time.value += 0.05;
         renderer.render(scene, camera);
-        stateRef.current!.animationId = requestAnimationFrame(animate);
+        animationId = requestAnimationFrame(animate);
       };
-
-      stateRef.current = {
-        renderer,
-        material,
-        geometry,
-        scene,
-        camera,
-        animationId: requestAnimationFrame(animate),
+      const start = () => {
+        if (disposed || !visible || document.hidden) return;
+        if (motionPreference.matches) {
+          stop();
+          render();
+        } else if (animationId === null) {
+          animationId = requestAnimationFrame(animate);
+        }
       };
-
       const io = new IntersectionObserver(
         ([entry]) => {
-          visibleRef.current = entry.isIntersecting;
+          visible = entry.isIntersecting;
+          if (visible) start();
+          else stop();
         },
         { threshold: 0.05 },
       );
+
+      const onVisibilityChange = () => {
+        if (document.hidden) stop();
+        else start();
+      };
+
+      resize();
       io.observe(container);
+      window.addEventListener("resize", resize);
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      motionPreference.addEventListener("change", start);
 
       return () => {
         window.removeEventListener("resize", resize);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        motionPreference.removeEventListener("change", start);
         io.disconnect();
+        stop();
+        geometry.dispose();
+        material.dispose();
+        renderer.dispose();
+        renderer.domElement.remove();
       };
     };
 
-    let cleanupResize: (() => void) | undefined;
-
-    void init().then((cleanup) => {
-      cleanupResize = cleanup;
+    void init().then((release) => {
+      if (disposed) release?.();
+      else cleanup = release;
     });
 
     return () => {
       disposed = true;
-      cleanupResize?.();
-      const state = stateRef.current;
-      if (state) {
-        cancelAnimationFrame(state.animationId);
-        state.geometry.dispose();
-        state.material.dispose();
-        state.renderer.dispose();
-      }
-      stateRef.current = null;
+      cleanup?.();
       container.innerHTML = "";
     };
   }, []);

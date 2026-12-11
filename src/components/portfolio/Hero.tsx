@@ -1,5 +1,6 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { ShaderLines } from "./shader/ShaderLines";
 import { TextScramble } from "./primitives/TextScramble";
 
@@ -7,6 +8,7 @@ const ROLES = ["Construction Estimator", "Quantity Surveyor", "Project Coordinat
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const titleY = useTransform(scrollYProgress, [0, 1], [0, -120]);
   const titleOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
@@ -20,7 +22,7 @@ export function Hero() {
     >
       <motion.div
         className="absolute inset-0"
-        style={{ opacity: bgOpacity, willChange: "opacity" }}
+        style={{ opacity: reduceMotion ? 1 : bgOpacity, willChange: "opacity" }}
       >
         <ShaderLines />
       </motion.div>
@@ -34,21 +36,29 @@ export function Hero() {
 
       <motion.div
         className="relative z-10 px-[5vw] pb-[10vh] pt-[18vh] w-full"
-        style={{ y: titleY, opacity: titleOpacity, willChange: "transform" }}
+        style={{
+          y: reduceMotion ? 0 : titleY,
+          opacity: reduceMotion ? 1 : titleOpacity,
+          willChange: reduceMotion ? undefined : "transform",
+        }}
       >
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, delay: 0.1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.1 }}
           className="font-cond text-amber text-[0.7rem] mb-8"
         >
           Ontario, Canada · Civil Estimator · Open to Relocation
         </motion.p>
 
         <motion.h1
-          initial={{ opacity: 0, y: 24 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, delay: 0.25, ease: [0.2, 0.7, 0.2, 1] }}
+          transition={{
+            duration: reduceMotion ? 0 : 0.9,
+            delay: reduceMotion ? 0 : 0.25,
+            ease: [0.2, 0.7, 0.2, 1],
+          }}
           className="font-display leading-[0.88] text-foreground"
           style={{
             fontSize: "clamp(3.5rem, 11vw, 11rem)",
@@ -64,28 +74,31 @@ export function Hero() {
         </motion.h1>
 
         <motion.p
-          initial={{ opacity: 0, y: 16 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.85, delay: 0.55 }}
+          transition={{ duration: reduceMotion ? 0 : 0.85, delay: reduceMotion ? 0 : 0.55 }}
           className="mt-6 font-cond text-muted-foreground text-[0.72rem] tracking-[0.18em] uppercase"
         >
-          Hover name to explore roles
+          Hover or focus name to explore roles
         </motion.p>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, delay: 0.75 }}
+          transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.75 }}
           className="mt-10 flex flex-wrap gap-6 items-center"
         >
           <a
             href="#projects"
-            className="group inline-flex items-center gap-3 font-cond text-foreground text-[0.85rem]"
+            className="group inline-flex min-h-[45px] items-center gap-3 font-cond text-foreground text-[0.85rem]"
           >
             <span className="amber-link">View Selected Work</span>
             <span className="text-amber transition-transform group-hover:translate-x-1">→</span>
           </a>
-          <a href="#contact" className="font-cond text-muted-foreground text-[0.78rem] amber-link">
+          <a
+            href="#contact"
+            className="min-h-[45px] font-cond text-muted-foreground text-[0.78rem] amber-link"
+          >
             Get in touch
           </a>
         </motion.div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 const CHARSET = "!<>-_\\/[]{}—=+*^?#________";
 
@@ -14,7 +15,6 @@ type TextScrambleProps = {
 
 function scrambleFrame(from: string, to: string, progress: number): string {
   const targetLen = Math.max(from.length, to.length);
-  const paddedFrom = from.padEnd(targetLen);
   const paddedTo = to.padEnd(targetLen);
   let out = "";
 
@@ -45,15 +45,17 @@ export function TextScramble({
   const [display, setDisplay] = useState(defaultText);
   const displayRef = useRef(defaultText);
   const hoveredRef = useRef(false);
+  const pointerInsideRef = useRef(false);
+  const focusWithinRef = useRef(false);
   const rafRef = useRef(0);
-  // An undefined ref represents no scheduled phrase.
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const phraseIndexRef = useRef(0);
+  const reduceMotion = useReducedMotion();
 
-  const setDisplayBoth = (text: string) => {
+  const setDisplayBoth = useCallback((text: string) => {
     displayRef.current = text;
     setDisplay(text);
-  };
+  }, []);
 
   const cancelAnim = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -83,7 +85,7 @@ export function TextScramble({
 
       rafRef.current = requestAnimationFrame(tick);
     },
-    [frameMs],
+    [frameMs, setDisplayBoth],
   );
 
   const scheduleNextPhrase = useCallback(() => {
@@ -100,37 +102,107 @@ export function TextScramble({
     });
   }, [phrases, holdMs, runScramble]);
 
-  const handleEnter = () => {
+  const activate = () => {
+    if (hoveredRef.current) return;
     hoveredRef.current = true;
     phraseIndexRef.current = 0;
     cancelAnim();
-    runScramble(displayRef.current, phrases[0] ?? defaultText, () => {
+    const firstPhrase = phrases[0] ?? defaultText;
+    if (reduceMotion) {
+      setDisplayBoth(firstPhrase);
+      phraseIndexRef.current = 1;
+      return;
+    }
+
+    runScramble(displayRef.current, firstPhrase, () => {
       if (!hoveredRef.current) return;
       phraseIndexRef.current = 1;
       timeoutRef.current = setTimeout(scheduleNextPhrase, holdMs);
     });
   };
 
-  const handleLeave = () => {
+  const deactivate = () => {
+    if (pointerInsideRef.current || focusWithinRef.current || !hoveredRef.current) return;
     hoveredRef.current = false;
     cancelAnim();
+    if (reduceMotion) {
+      setDisplayBoth(defaultText);
+      return;
+    }
     const from = displayRef.current;
     runScramble(from, defaultText, () => {});
   };
 
+  const advanceRole = () => {
+    if (phrases.length === 0) return;
+    hoveredRef.current = true;
+    cancelAnim();
+    const next = phrases[phraseIndexRef.current % phrases.length];
+    phraseIndexRef.current += 1;
+    if (reduceMotion) {
+      setDisplayBoth(next);
+      return;
+    }
+
+    runScramble(displayRef.current, next, () => {
+      if (hoveredRef.current) {
+        timeoutRef.current = setTimeout(scheduleNextPhrase, holdMs);
+      }
+    });
+  };
+
+  const handleMouseEnter = () => {
+    pointerInsideRef.current = true;
+    activate();
+  };
+  const handleMouseLeave = () => {
+    pointerInsideRef.current = false;
+    deactivate();
+  };
+  const handleFocus = () => {
+    focusWithinRef.current = true;
+    activate();
+  };
+  const handleBlur = () => {
+    focusWithinRef.current = false;
+    deactivate();
+  };
+
+  useEffect(() => {
+    if (!reduceMotion || !hoveredRef.current) return;
+    cancelAnim();
+    const firstPhrase = phrases[0] ?? defaultText;
+    displayRef.current = firstPhrase;
+    setDisplay(firstPhrase);
+    phraseIndexRef.current = 1;
+  }, [cancelAnim, defaultText, phrases, reduceMotion]);
+
   useEffect(() => () => cancelAnim(), [cancelAnim]);
 
   return (
-    <span
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
-      className={`inline-block cursor-default outline-none focus-visible:ring-1 focus-visible:ring-amber/50 focus-visible:ring-offset-4 focus-visible:ring-offset-background ${className ?? ""}`}
-      style={style}
+    <button
+      type="button"
+      tabIndex={0}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onClick={advanceRole}
+      aria-label={`${defaultText}. Focus or activate to explore: ${phrases.join(", ")}.`}
+      className={`inline-block cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-amber/50 focus-visible:ring-offset-4 focus-visible:ring-offset-background ${className ?? ""}`}
+      style={{
+        appearance: "none",
+        background: "none",
+        border: 0,
+        padding: 0,
+        color: "inherit",
+        font: "inherit",
+        ...style,
+      }}
     >
-      <span className="sr-only">{defaultText}</span>
       <span aria-hidden className="inline-block">
         {display}
       </span>
-    </span>
+    </button>
   );
 }

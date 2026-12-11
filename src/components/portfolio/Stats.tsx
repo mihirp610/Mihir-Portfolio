@@ -1,5 +1,6 @@
 import { motion, useInView, useMotionValue, useTransform, animate } from "framer-motion";
 import { useEffect, useRef } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { sectionPad } from "./section-shell";
 
 const stats = [
@@ -20,25 +21,38 @@ function Counter({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-50px" });
+  const reduceMotion = useReducedMotion();
   const mv = useMotionValue(0);
   const rounded = useTransform(mv, (v) => `${prefix}${Math.round(v)}${suffix}`);
   useEffect(() => {
-    if (inView) animate(mv, to, { duration: 1.6, ease: [0.2, 0.7, 0.2, 1] });
-  }, [inView, mv, to]);
+    if (!inView) return;
+    if (reduceMotion) {
+      mv.set(to);
+      return;
+    }
+    const controls = animate(mv, to, { duration: 1.6, ease: [0.2, 0.7, 0.2, 1] });
+    return () => controls.stop();
+  }, [inView, mv, reduceMotion, to]);
   return <motion.span ref={ref}>{rounded}</motion.span>;
 }
 
 export function Stats() {
+  const reduceMotion = useReducedMotion();
+
   return (
     <section className={`section-tone-1 w-screen relative left-1/2 -translate-x-1/2 ${sectionPad}`}>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-y-14 gap-x-8 max-w-[1400px] mx-auto">
         {stats.map((s, i) => (
           <motion.div
             key={i}
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 30 }}
+            whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-10%" }}
-            transition={{ duration: 0.8, delay: i * 0.08, ease: [0.2, 0.7, 0.2, 1] }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.8,
+              delay: reduceMotion ? 0 : i * 0.08,
+              ease: [0.2, 0.7, 0.2, 1],
+            }}
           >
             <div
               className="font-display text-amber leading-none"

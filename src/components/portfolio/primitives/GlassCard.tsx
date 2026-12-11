@@ -1,6 +1,7 @@
 import type { ReactNode, CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 /**
  * Bundled-2073 style: frosted glass, cursor glow, soft lift, top shimmer.
@@ -14,6 +15,7 @@ export function GlassCard({
   className?: string;
   style?: CSSProperties;
 }) {
+  const reduceMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x: 50, y: 50 });
   const [hovered, setHovered] = useState(false);
@@ -34,11 +36,11 @@ export function GlassCard({
       onMouseMove={onMove}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      initial={{ opacity: 0, y: 28, scale: 0.97, filter: "blur(8px)" }}
-      whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      initial={reduceMotion ? false : { opacity: 0, y: 28, scale: 0.97, filter: "blur(8px)" }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
       viewport={{ once: true, margin: "-8%" }}
-      whileHover={{ y: -6, scale: 1.01 }}
-      transition={{ duration: 0.9, ease: [0.22, 0.6, 0.2, 1] }}
+      whileHover={reduceMotion ? undefined : { y: -6, scale: 1.01 }}
+      transition={{ duration: reduceMotion ? 0 : 0.9, ease: [0.22, 0.6, 0.2, 1] }}
       className={`relative overflow-hidden rounded-sm ${className ?? ""}`}
       style={{
         background:

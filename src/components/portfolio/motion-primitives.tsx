@@ -1,5 +1,6 @@
 import { motion, useScroll, useTransform, type Variants } from "framer-motion";
 import { useRef, type ReactNode, type CSSProperties } from "react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 
@@ -20,13 +21,19 @@ export function Reveal({
   className,
   once = true,
 }: RevealProps) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduceMotion ? false : { opacity: 0, y }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once, margin: "-12% 0px -12% 0px" }}
-      transition={{ duration, delay, ease: EASE }}
+      transition={{
+        duration: reduceMotion ? 0 : duration,
+        delay: reduceMotion ? 0 : delay,
+        ease: EASE,
+      }}
     >
       {children}
     </motion.div>
@@ -49,12 +56,14 @@ export function RevealStagger({
   children: ReactNode;
   className?: string;
 }) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
       className={className}
       variants={stagger}
-      initial="hidden"
-      whileInView="show"
+      initial={reduceMotion ? false : "hidden"}
+      whileInView={reduceMotion ? undefined : "show"}
       viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
     >
       {children}
@@ -78,6 +87,7 @@ type ParallaxProps = {
 
 /** Apply only to imagery; keep speed ≤ 0.1 for subtle motion. */
 export function Parallax({ children, speed = 0.1, className }: ParallaxProps) {
+  const reduceMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -86,7 +96,11 @@ export function Parallax({ children, speed = 0.1, className }: ParallaxProps) {
   const distance = 120 * speed;
   const y = useTransform(scrollYProgress, [0, 1], [distance, -distance]);
   return (
-    <motion.div ref={ref} style={{ y, willChange: "transform" }} className={className}>
+    <motion.div
+      ref={ref}
+      style={{ y: reduceMotion ? 0 : y, willChange: reduceMotion ? undefined : "transform" }}
+      className={className}
+    >
       {children}
     </motion.div>
   );

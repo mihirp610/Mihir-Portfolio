@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { BlurText } from "./primitives/BlurText";
 import { sectionPad } from "./section-shell";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 const items = [
   {
@@ -22,6 +23,8 @@ const items = [
 ];
 
 export function Education() {
+  const reduceMotion = useReducedMotion();
+
   return (
     <section className={sectionPad}>
       <div className="font-cond text-amber text-[0.7rem] mb-6">— Academic Foundation</div>
@@ -37,10 +40,14 @@ export function Education() {
         {items.map((e, i) => (
           <motion.div
             key={e.n}
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 40 }}
+            whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-10%" }}
-            transition={{ duration: 0.8, delay: i * 0.12, ease: [0.2, 0.7, 0.2, 1] }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.8,
+              delay: reduceMotion ? 0 : i * 0.12,
+              ease: [0.2, 0.7, 0.2, 1],
+            }}
           >
             <div className="font-cond text-amber/70 text-[0.65rem] mb-4">{e.n}</div>
             <div className="font-cond text-amber text-[0.7rem]">{e.period}</div>
