@@ -131,4 +131,4 @@ npm run format
 
 ## Credits
 
-Designed and developed for **Mihir Prajapati**. The interface is built with React, TanStack Start, Tailwind CSS, Framer Motion, and Three.js.
+Designed and developed for **Mihir Prajapati** by [**Wizzacx**](https://github.com/wizzacx). The interface is built with React, TanStack Start, Tailwind CSS, Framer Motion, and Three.js.
